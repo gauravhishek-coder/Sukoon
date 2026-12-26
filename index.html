@@ -37,14 +37,6 @@ nav{position:fixed;left:0;right:0;bottom:0;background:rgba(0,0,0,.94);border-top
 nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 2px 12px;font-size:11px;cursor:pointer}
 nav button .ic{display:block;font-size:20px;margin-bottom:3px}
 nav button.on{color:var(--gold2)}
-#raj{position:fixed;inset:0;background:#000;z-index:60;display:none}
-#raj.on{display:block}
-#raj .blur{position:absolute;inset:0;background:url(assets/rajkumar.jpg) center/cover;filter:blur(28px) brightness(.45);transform:scale(1.2)}
-#raj img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-#raj .big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;border:2px solid var(--gold2);background:rgba(0,0,0,.55);color:var(--gold2);font-size:34px;cursor:pointer}
-#raj .close{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;width:44px;height:44px;border-radius:50%;border:1px solid var(--gold);background:rgba(0,0,0,.6);color:#fff;font-size:20px;cursor:pointer}
-#raj .bar{position:absolute;left:18px;right:18px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;color:#fff;font-size:13px}
-#raj input[type=range]{flex:1;accent-color:var(--gold)}
 .dlbtn{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#000;border:0;font-weight:700;padding:11px 16px;border-radius:14px;cursor:pointer;font-size:14px}
 </style>
 </head>
@@ -66,17 +58,7 @@ nav button.on{color:var(--gold2)}
 <button data-p="library"><span class="ic">♥</span>Library</button>
 <button data-p="premium"><span class="ic">♛</span>Premium</button>
 <button data-p="download"><span class="ic">↓</span>Download</button>
-<button id="navRaj"><span class="ic">♔</span>Rajkumar</button>
 </nav>
-
-<div id="raj">
-<div class="blur"></div>
-<img class="photo" src="assets/rajkumar.jpg" alt="Rajkumar">
-<button class="close" id="rajClose">✕</button>
-<button class="big" id="rajBtn">▶</button>
-<div class="bar"><span id="rajCur">0:00</span><input type="range" id="rajSeek" min="0" max="100" value="0"><span id="rajDur">0:17</span></div>
-<audio id="rajAudio" src="assets/rajkumar.mp3" loop preload="auto"></audio>
-</div>
 
 <script>
 const TRACKS=[
@@ -169,15 +151,6 @@ document.querySelectorAll("#nav button[data-p]").forEach(b=>b.onclick=()=>{
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
  $("#p-"+b.dataset.p).classList.add("on");window.scrollTo(0,0);
 });
-
-/* Rajkumar */
-const raj=$("#raj"),ra=$("#rajAudio"),rb=$("#rajBtn"),seek=$("#rajSeek");
-function fmt(s){s=Math.floor(s||0);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
-$("#navRaj").onclick=()=>{raj.classList.add("on");ra.play().catch(()=>{});rb.textContent="❚❚"};
-$("#rajClose").onclick=()=>{raj.classList.remove("on");ra.pause();rb.textContent="▶"};
-rb.onclick=()=>{if(ra.paused){ra.play();rb.textContent="❚❚"}else{ra.pause();rb.textContent="▶"}};
-ra.addEventListener("timeupdate",()=>{if(ra.duration){seek.value=ra.currentTime/ra.duration*100;$("#rajCur").textContent=fmt(ra.currentTime);$("#rajDur").textContent=fmt(ra.duration)}});
-seek.addEventListener("input",()=>{if(ra.duration)ra.currentTime=seek.value/100*ra.duration});
 
 renderAll();
 </script>
