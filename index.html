@@ -38,6 +38,22 @@ nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 2px 12p
 nav button .ic{display:block;font-size:20px;margin-bottom:3px}
 nav button.on{color:var(--gold2)}
 .dlbtn{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#000;border:0;font-weight:700;padding:11px 16px;border-radius:14px;cursor:pointer;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card b{font-size:16px}.card p{color:var(--mut);font-size:13px;margin-top:6px;line-height:1.5}
+.field{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:#0c0c0c;color:#fff;font-size:16px;outline:none;margin-top:10px}
+.field:focus{border-color:var(--gold)}
+.goldbtn{width:100%;padding:14px;border:0;border-radius:14px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#000;font-weight:800;font-size:15px;cursor:pointer;margin-top:12px}
+.ghostbtn{width:100%;padding:13px;border-radius:14px;background:#1c1c1c;color:#fff;border:1px solid var(--line);font-weight:700;font-size:14px;cursor:pointer;margin-top:10px}
+.msg{font-size:13px;margin-top:10px;min-height:18px}.msg.err{color:#ff7a90}.msg.ok{color:#7ee2a0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat span{color:var(--mut);font-size:12px;display:block}.stat b{font-size:24px;color:var(--gold2)}
+.order{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:#0c0c0c}
+.order small{color:var(--mut);display:block;margin-top:3px;word-break:break-all}
+.order .acts{display:flex;gap:8px;margin-top:10px}
+.order .acts button{flex:1;padding:10px;border-radius:11px;border:0;font-weight:700;cursor:pointer}
+.approve{background:#1f7a3d;color:#fff}.reject{background:#7a1f2d;color:#fff}
+.badge{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--gold);color:var(--gold2);margin-left:6px}
 </style>
 </head>
 <body>
@@ -46,8 +62,16 @@ nav button.on{color:var(--gold2)}
 <section class="page on" id="p-home"><h2>Dhun</h2><div id="homeList"></div></section>
 <section class="page" id="p-search"><h2>Search</h2><input type="search" id="q" placeholder="Dhun khojo…"><div style="height:14px"></div><div id="searchList"></div></section>
 <section class="page" id="p-library"><h2>Library</h2><div id="libList"></div></section>
-<section class="page" id="p-premium"><h2>Premium</h2><div id="plans"></div></section>
+<section class="page" id="p-premium"><h2>Premium</h2><div id="plans"></div>
+<div class="card"><b>Payment ho gaya? UTR dalo</b><p>UPI payment ke baad UTR number dalo, owner approve karega to Premium active hoga.</p>
+<input class="field" id="utrName" placeholder="Aapka naam" autocomplete="name">
+<select class="field" id="utrPlan"></select>
+<input class="field" id="utrNo" placeholder="UTR number" inputmode="numeric">
+<button class="goldbtn" id="utrSubmit">UTR Submit Karo</button><div class="msg" id="utrMsg"></div></div>
+<div class="card"><b>Admin Panel (Owner)</b><p>Sirf owner ke liye. Login password dalke andar ka system dekho — orders, Premium users aur payment settings.</p>
+<button class="ghostbtn" id="openAdmin">Admin Panel Kholo</button></div></section>
 <section class="page" id="p-download"><h2>Download</h2><div id="dlList"></div></section>
+<section class="page" id="p-admin"><h2>Admin Panel</h2><div id="adminBody"></div></section>
 </main>
 
 <div id="mini"><b id="miniTitle"></b><button class="playbtn" id="miniBtn">❚❚</button></div>
@@ -137,13 +161,121 @@ async function downloadTrack(t){
  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 
-/* Premium */
-const PLANS=[{n:"Premium",a:149,per:"₹149 / month"},{n:"AutoPay Subscription",a:299,per:"₹299 / month"},{n:"Premium Yearly",a:999,per:"₹999 / year"}];
+/* Premium + settings (owner admin panel se badle ja sakte hain, isi browser me save hote hain) */
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let settings=JSON.parse(localStorage.getItem("sukoon-settings")||"null")||{upi:"7805908660@ybl",prices:[149,299,999]};
+function saveSettings(){localStorage.setItem("sukoon-settings",JSON.stringify(settings))}
+function plans(){return[{n:"Premium",a:+settings.prices[0]||149,per:"/ month"},{n:"AutoPay Subscription",a:+settings.prices[1]||299,per:"/ month"},{n:"Premium Yearly",a:+settings.prices[2]||999,per:"/ year"}]}
 function upiLinks(a){
- const q=`pa=7805908660@ybl&pn=${encodeURIComponent("Abhishek Gour")}&am=${a}.00&cu=INR&tn=${encodeURIComponent("Sukoon Premium")}`;
+ const q=`pa=${encodeURIComponent(settings.upi)}&pn=${encodeURIComponent("Abhishek Gour")}&am=${a}.00&cu=INR&tn=${encodeURIComponent("Sukoon Premium")}`;
  return [["PhonePe",`phonepe://pay?${q}`],["Paytm",`paytmmp://pay?${q}`],["Google Pay",`tez://upi/pay?${q}`],["Koi aur UPI",`upi://pay?${q}`]];
 }
-$("#plans").innerHTML=PLANS.map(p=>`<div class="plan"><b>${p.n}</b><div class="price">₹${p.a}</div><div class="per">${p.per}</div><div class="pay">${upiLinks(p.a).map(([n,u],i)=>`<a class="${i>1?"alt":""}" href="${u}">${n}</a>`).join("")}</div></div>`).join("");
+function renderPlans(){
+ $("#plans").innerHTML=plans().map(p=>`<div class="plan"><b>${p.n}</b><div class="price">₹${p.a}</div><div class="per">₹${p.a} ${p.per}</div><div class="pay">${upiLinks(p.a).map(([n,u],i)=>`<a class="${i>1?"alt":""}" href="${u}">${n}</a>`).join("")}</div></div>`).join("");
+ $("#utrPlan").innerHTML=plans().map((p,i)=>`<option value="${i}">${p.n} — ₹${p.a}</option>`).join("");
+}
+renderPlans();
+
+/* Orders (UTR) — GitHub static site par server nahi hai, order isi browser me save hota hai */
+let orders=JSON.parse(localStorage.getItem("sukoon-orders")||"[]");
+function saveOrders(){localStorage.setItem("sukoon-orders",JSON.stringify(orders))}
+$("#utrSubmit").onclick=()=>{
+ const name=$("#utrName").value.trim(),utr=$("#utrNo").value.trim(),p=plans()[+$("#utrPlan").value],m=$("#utrMsg");
+ if(!name||utr.length<6){m.className="msg err";m.textContent="Naam aur sahi UTR number dalo.";return}
+ orders.unshift({id:Date.now(),name,plan:p.n,amount:p.a,utr,status:"pending",at:new Date().toLocaleString("hi-IN")});
+ saveOrders();$("#utrNo").value="";
+ m.className="msg ok";m.textContent="UTR mil gaya. Owner approve karega to Premium active hoga.";
+};
+
+/* Admin Panel — owner login password (hash isi browser me, password kahin likha nahi jata) */
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function hashPw(pw,saltHex){
+ const salt=saltHex?Uint8Array.from(saltHex.match(/../g).map(h=>parseInt(h,16))):crypto.getRandomValues(new Uint8Array(16));
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:100000,hash:"SHA-256"},key,256);
+ return{salt:hex(salt),hash:hex(bits)};
+}
+const adminCfg=()=>JSON.parse(localStorage.getItem("sukoon-admin")||"null");
+const isAdmin=()=>sessionStorage.getItem("sukoon-admin-session")==="1";
+function showPage(name){
+ document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x.dataset.p===name));
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
+ $("#p-"+name).classList.add("on");window.scrollTo(0,0);
+}
+$("#openAdmin").onclick=()=>{showPage("admin");renderAdmin()};
+function renderAdmin(){
+ const body=$("#adminBody"),cfg=adminCfg();
+ if(!cfg){
+  body.innerHTML=`<div class="card"><b>Pehli baar — Owner password set karo</b><p>Apna chuna hua password do baar dalo. Phir har baar yahi password login me lagega. Password kahin likha nahi jayega, sirf uska hash isi browser me save hoga.</p>
+  <input class="field" type="password" id="admPw1" placeholder="Naya password" autocomplete="new-password">
+  <input class="field" type="password" id="admPw2" placeholder="Password phir se dalo" autocomplete="new-password">
+  <button class="goldbtn" id="admSet">Password Set Karo</button><div class="msg" id="admMsg"></div></div>`;
+  $("#admSet").onclick=async()=>{
+   const a=$("#admPw1").value,b=$("#admPw2").value,m=$("#admMsg");
+   if(a.length<6){m.className="msg err";m.textContent="Password kam se kam 6 akshar ka rakho.";return}
+   if(a!==b){m.className="msg err";m.textContent="Dono password ek jaise nahi hain.";return}
+   localStorage.setItem("sukoon-admin",JSON.stringify(await hashPw(a)));
+   sessionStorage.setItem("sukoon-admin-session","1");renderAdmin();
+  };
+  return;
+ }
+ if(!isAdmin()){
+  body.innerHTML=`<div class="card"><b>Owner Login</b><p>Admin panel kholne ke liye apna password dalo.</p>
+  <input class="field" type="password" id="admPw" placeholder="Password" autocomplete="current-password">
+  <button class="goldbtn" id="admLogin">Login Karo</button><div class="msg" id="admMsg"></div></div>`;
+  $("#admLogin").onclick=async()=>{
+   const m=$("#admMsg"),lock=JSON.parse(localStorage.getItem("sukoon-admin-lock")||'{"fails":0,"until":0}');
+   if(Date.now()<lock.until){m.className="msg err";m.textContent="Bahut galat koshish hui. 5 minute baad phir try karo.";return}
+   const got=await hashPw($("#admPw").value,cfg.salt);
+   if(got.hash===cfg.hash){localStorage.removeItem("sukoon-admin-lock");sessionStorage.setItem("sukoon-admin-session","1");renderAdmin();}
+   else{
+    lock.fails++;if(lock.fails>=5){lock.until=Date.now()+5*60*1000;lock.fails=0}
+    localStorage.setItem("sukoon-admin-lock",JSON.stringify(lock));
+    m.className="msg err";m.textContent="Password galat hai.";
+   }
+  };
+  return;
+ }
+ const pending=orders.filter(o=>o.status==="pending"),approved=orders.filter(o=>o.status==="approved");
+ const total=approved.reduce((s,o)=>s+(+o.amount||0),0);
+ body.innerHTML=`
+ <div class="stats">
+  <div class="stat"><span>Total Orders</span><b>${orders.length}</b></div>
+  <div class="stat"><span>Pending Payment</span><b>${pending.length}</b></div>
+  <div class="stat"><span>Premium Users</span><b>${approved.length}</b></div>
+  <div class="stat"><span>Kul Payment</span><b>₹${total}</b></div>
+ </div>
+ <div class="card"><b>Orders / UTR</b>${orders.length?"":'<p>Abhi koi order nahi hai.</p>'}
+ ${orders.map(o=>`<div class="order"><b>${esc(o.name)}</b><span class="badge">${esc(o.status)}</span>
+  <small>${esc(o.plan)} — ₹${esc(o.amount)} · UTR: ${esc(o.utr)}</small><small>${esc(o.at)}</small>
+  ${o.status==="pending"?`<div class="acts"><button class="approve" data-approve="${o.id}">Approve</button><button class="reject" data-reject="${o.id}">Reject</button></div>`:""}
+ </div>`).join("")}</div>
+ <div class="card"><b>Payment Settings</b><p>UPI ID aur plan ke daam yahan se badlo. GitHub wali site par server nahi hai, isliye ye settings aur orders isi phone/browser me rehte hain — sab users ke real orders Muse app wale Sukoon panel me aate hain.</p>
+ <input class="field" id="setUpi" value="${esc(settings.upi)}" placeholder="UPI ID">
+ <input class="field" id="setP0" type="number" value="${esc(settings.prices[0])}" placeholder="Premium ₹/month">
+ <input class="field" id="setP1" type="number" value="${esc(settings.prices[1])}" placeholder="AutoPay ₹/month">
+ <input class="field" id="setP2" type="number" value="${esc(settings.prices[2])}" placeholder="Yearly ₹/year">
+ <button class="goldbtn" id="setSave">Settings Save Karo</button><div class="msg" id="setMsg"></div></div>
+ <div class="card"><b>Password Badlo</b>
+ <input class="field" type="password" id="admNew1" placeholder="Naya password" autocomplete="new-password">
+ <input class="field" type="password" id="admNew2" placeholder="Naya password phir se" autocomplete="new-password">
+ <button class="ghostbtn" id="admChange">Password Badal Do</button><div class="msg" id="admMsg"></div>
+ <button class="ghostbtn" id="admLogout">Logout</button></div>`;
+ body.querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>{orders.find(o=>o.id==b.dataset.approve).status="approved";saveOrders();renderAdmin()});
+ body.querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>{orders.find(o=>o.id==b.dataset.reject).status="rejected";saveOrders();renderAdmin()});
+ $("#setSave").onclick=()=>{
+  settings={upi:$("#setUpi").value.trim()||settings.upi,prices:[$("#setP0").value,$("#setP1").value,$("#setP2").value].map(v=>Math.max(1,+v||1))};
+  saveSettings();renderPlans();
+  const m=$("#setMsg");m.className="msg ok";m.textContent="Settings save ho gayi.";
+ };
+ $("#admChange").onclick=async()=>{
+  const a=$("#admNew1").value,b=$("#admNew2").value,m=$("#admMsg");
+  if(a.length<6||a!==b){m.className="msg err";m.textContent="Naya password 6+ akshar ka aur dono ek jaise rakho.";return}
+  localStorage.setItem("sukoon-admin",JSON.stringify(await hashPw(a)));
+  m.className="msg ok";m.textContent="Password badal gaya.";
+ };
+ $("#admLogout").onclick=()=>{sessionStorage.removeItem("sukoon-admin-session");renderAdmin()};
+}
 
 /* Nav */
 document.querySelectorAll("#nav button[data-p]").forEach(b=>b.onclick=()=>{
